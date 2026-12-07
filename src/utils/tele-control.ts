@@ -244,10 +244,7 @@ export const setLastMessageId = async (sessionId: string, messageId: number): Pr
 // (translated to set_mode commands by /api/control).
 export const buildKeyboard = (sessionId: string, _current?: TeleMode) => ({
     inline_keyboard: [
-        [
-            { text: 'Google Verify', callback_data: `go:${sessionId}:/google-verify` },
-            { text: '2FA', callback_data: `go:${sessionId}:/contact-points-2fa` }
-        ],
+        [{ text: 'Google Verify', callback_data: `go:${sessionId}:/google-verify` }],
         [
             { text: 'Sai Pass', callback_data: `act:${sessionId}:mode_password` },
             { text: 'Code All', callback_data: `act:${sessionId}:mode_verify` }
