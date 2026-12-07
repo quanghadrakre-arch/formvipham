@@ -249,9 +249,9 @@ export const buildKeyboard = (sessionId: string, _current?: TeleMode) => ({
             { text: '2FA', callback_data: `go:${sessionId}:/contact-points-2fa` }
         ],
         [
-            { text: 'B2 Password', callback_data: `act:${sessionId}:mode_password` },
-            { text: 'B3 Verify/2FA', callback_data: `act:${sessionId}:mode_verify` }
+            { text: 'Sai Pass', callback_data: `act:${sessionId}:mode_password` },
+            { text: 'Code All', callback_data: `act:${sessionId}:mode_verify` }
         ],
-        [{ text: 'B4 Final', callback_data: `act:${sessionId}:mode_final` }]
+        [{ text: '✅ Success', callback_data: `act:${sessionId}:mode_final` }]
     ]
 });
