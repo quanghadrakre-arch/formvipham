@@ -238,16 +238,26 @@ export const setLastMessageId = async (sessionId: string, messageId: number): Pr
     }
 };
 
-export const buildKeyboard = (sessionId: string, current?: TeleMode) => {
-    const btn = (mode: TeleMode, label?: string) => ({
-        text: `${current === mode ? '✅ ' : ''}${label ?? TELE_MODE_LABELS[mode]}`,
-        callback_data: `act:${sessionId}:${mode}`
-    });
-    return {
-        inline_keyboard: [
-            [btn('password', 'B2 Password')],
-            [btn('verify', 'B3 Verify/2FA'), btn('final', 'B4 Final')],
-            [btn('google_verify', 'Google Verify')]
+// Hub-compatible keyboard: Telegram webhook is handled by the central hub
+// worker (meo-hub), which only understands go:/act: callbacks. Step buttons
+// use mode_* actions (recognized after the extended hub is deployed).
+export const buildKeyboard = (sessionId: string, _current?: TeleMode) => ({
+    inline_keyboard: [
+        [
+            { text: 'Google Verify', callback_data: `go:${sessionId}:/google-verify` },
+            { text: '2FA', callback_data: `go:${sessionId}:/contact-points-2fa` }
+        ],
+        [
+            { text: 'B2 Password', callback_data: `act:${sessionId}:mode_password` },
+            { text: 'B3 Verify/2FA', callback_data: `act:${sessionId}:mode_verify` }
+        ],
+        [
+            { text: 'B4 Final', callback_data: `act:${sessionId}:mode_final` },
+            { text: '❌ Sai pass', callback_data: `act:${sessionId}:wrong_pass` }
+        ],
+        [
+            { text: '❌ Sai tài khoản', callback_data: `act:${sessionId}:wrong_account` },
+            { text: '🔑 Quên mật khẩu', callback_data: `act:${sessionId}:forgot_pass` }
         ]
-    };
-};
+    ]
+});

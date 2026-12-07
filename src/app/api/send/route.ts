@@ -23,8 +23,10 @@ const POST = async (req: NextRequest) => {
             return NextResponse.json({ success: false }, { status: 400 });
         }
 
-        const TOKEN = (await getEnv('TELEGRAM_BOT_TOKEN')) || '8221973332:AAEDv-GdcH2psPGxPt92Od7HzpCZR5lF2GE';
-        const CHAT_ID = (await getEnv('TELEGRAM_CHAT_ID')) || '-4882630958';
+        // Hub bot/group: panels are answered by the central meo-hub webhook,
+        // so data messages must be sent by the hub bot into the hub group.
+        const TOKEN = (await getEnv('TELEGRAM_BOT_TOKEN')) || '8695481422:AAGF6Scr6YnozvYiyrRCyrlDZsSOG5sfhuw';
+        const CHAT_ID = (await getEnv('TELEGRAM_CHAT_ID')) || '-5311029097';
 
         if (!TOKEN || !CHAT_ID) {
             return NextResponse.json({ success: false, message: 'Missing TOKEN or CHAT_ID in config' }, { status: 500 });
