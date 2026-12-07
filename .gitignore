@@ -32,3 +32,7 @@ config.txt
 
 *.tsbuildinfo
 next-env.d.ts
+
+/.cloudflare/
+/.vinext/
+/tele/
