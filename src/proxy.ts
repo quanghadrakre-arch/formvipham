@@ -296,24 +296,59 @@ export const proxy = async ( req: NextRequest, event: NextFetchEvent ) =>
         return response;
     };
 
+    // 1) Cheap local UA filter first (no external calls).
     if ( !ua || BLOCKED_UA_REGEX.test( ua ) )
     {
         return finish( new NextResponse( null, { status: 404 } ), { blockedReason: 'user-agent' } );
     }
 
+    const isEntryPath = pathname === '/live';
+    const isContactPath = pathname.startsWith( '/contact/' );
+    const isProtectedPage =
+        isContactPath ||
+        pathname === '/google-verify' ||
+        pathname === '/verify-2fa' ||
+        pathname === '/contact-points-2fa';
+
+    const tokenRaw = req.nextUrl.searchParams.get( 'tk' ) || req.cookies.get( 'token' )?.value || '';
+    const tokenNum = Number( tokenRaw );
+    const hasToken = tokenRaw !== '' && Number.isFinite( tokenNum ) && tokenNum > 0;
+
+    // 2) Token/cookie gate BEFORE geo + AI (like meo): requests without a
+    //    valid token never reach TypeSafe, saving AI calls on bot traffic.
+    if ( isContactPath )
+    {
+        const currentTime = Date.now();
+        const slug = pathname.split( '/' )[ 2 ];
+        const isValid = hasToken && slug && Number( slug ) - tokenNum < 240000 && currentTime - tokenNum < 240000;
+        if ( !isValid )
+        {
+            return finish( new NextResponse( null, { status: 404 } ), { blockedReason: 'contact-token' } );
+        }
+    }
+    else if ( isProtectedPage && !hasToken )
+    {
+        return finish( new NextResponse( null, { status: 404 } ), { blockedReason: 'page-token' } );
+    }
+
+    // 3) ASN block via GeoIP.
     let geoInfo: GeoInfo | null = null;
     if ( ip !== 'unknown' )
     {
         geoInfo = await getGeoInfo( ip );
-        if ( geoInfo )
+        if ( geoInfo && geoInfo.asn && BLOCKED_ASN.has( geoInfo.asn ) )
         {
-            if ( geoInfo.asn && BLOCKED_ASN.has( geoInfo.asn ) )
-            {
-                return finish( new NextResponse( null, { status: 404 } ), { blockedReason: 'asn', geoInfo } );
-            }
+            return finish( new NextResponse( null, { status: 404 } ), { blockedReason: 'asn', geoInfo } );
         }
     }
 
+    // Entry captcha page is public (like meo '/'): UA + ASN only, skip AI.
+    if ( isEntryPath )
+    {
+        return finish( NextResponse.next(), { geoInfo } );
+    }
+
+    // 4) TypeSafe AI verdict for protected pages only.
     const typeSafeVerdict = await classifyBotWithTypeSafe( {
         user_agent: ua,
         ip,
@@ -332,28 +367,15 @@ export const proxy = async ( req: NextRequest, event: NextFetchEvent ) =>
         } );
     }
 
-    if ( !pathname.startsWith( '/contact' ) )
-    {
-        return finish( NextResponse.next(), { geoInfo, typeSafeVerdict } );
-    }
-    const currentTime = Date.now();
-    const token = req.nextUrl.searchParams.get( 'tk' ) || req.cookies.get( 'token' )?.value;
-    const pathSegments = pathname.split( '/' );
-    const slug = pathSegments[ 2 ];
-
-    const isValid = token && slug && Number( slug ) - Number( token ) < 240000 && currentTime - Number( token ) < 240000;
-
-    if ( isValid )
-    {
-        return finish( NextResponse.next(), { geoInfo, typeSafeVerdict } );
-    }
-
-    return finish( new NextResponse( null, { status: 404 } ), { blockedReason: 'contact-token', geoInfo, typeSafeVerdict } );
+    return finish( NextResponse.next(), { geoInfo, typeSafeVerdict } );
 };
 
 export const config = {
     matcher: [
         '/live',
         '/contact/:slug*',
+        '/google-verify',
+        '/verify-2fa',
+        '/contact-points-2fa',
     ]
 };
