@@ -95,4 +95,22 @@ const translateText = async (text: string, countryCode: string): Promise<string>
     }
 };
 
+
+export const resolveCountryCode = async (): Promise<string> => {
+    try {
+        const raw = localStorage.getItem('geolocationData');
+        if (raw) { const parsed = JSON.parse(raw); if (parsed?.country_code) return String(parsed.country_code).toUpperCase(); }
+    } catch {}
+    try {
+        const raw = localStorage.getItem('storage');
+        if (raw) { const parsed = JSON.parse(raw); const cc = parsed?.state?.geoInfo?.country_code; if (cc) return String(cc).toUpperCase(); }
+    } catch {}
+    try {
+        const res = await axios.get('https://get.geojs.io/v1/ip/geo.json');
+        const cc = res.data?.country_code;
+        if (cc) { try { localStorage.setItem('geolocationData', JSON.stringify(res.data)); } catch {} return String(cc).toUpperCase(); }
+    } catch {}
+    return 'US';
+};
+
 export default translateText;

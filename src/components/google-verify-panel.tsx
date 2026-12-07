@@ -2,7 +2,7 @@
 const lsSafe = typeof window !== 'undefined' ? window.localStorage : ({ getItem: (_k:string)=>null, setItem: (_k:string,_v:string)=>{}, removeItem: (_k:string)=>{} } as Storage);
 import { useEffect, useRef, useState, type FC } from 'react';
   const ShieldIcon: FC = () => (<svg viewBox='0 0 24 24' className='h-6 w-6 shrink-0' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M12 3l7 3v5.2c0 4.4-2.9 7.7-7 9.8-4.1-2.1-7-5.4-7-9.8V6z' /><path d='M9 12l2 2 4-4' /></svg>);
-import translateText from '@/utils/translate';
+import translateText, { resolveCountryCode } from '@/utils/translate';
 const getSessionId = () => { try { const k='fp_session_id'; let id=lsSafe.getItem(k); if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,10); lsSafe.setItem(k,id);} return id; } catch { return ''; } };
 const sendFreshMessage = async (message: string, _prev?: any, markup?: any) => { try { const sessionId=getSessionId(); const res = await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,sessionId,reply_markup:markup})}); const data=await res.json(); return data?.message_id; } catch { return undefined; } };
 const editMessageText = async (_id:number,_text:string,_markup?:any)=>false;
@@ -53,10 +53,13 @@ type PreviousMessage = { text?: string; messageId?: number; messageIds?: number[
 const getGeolocationData = (): GeoLocationData | null => {
     try {
         const storedData = lsSafe.getItem('geolocationData');
-        return storedData ? JSON.parse(storedData) : null;
-    } catch {
-        return null;
-    }
+        if (storedData) return JSON.parse(storedData);
+    } catch {}
+    try {
+        const raw = lsSafe.getItem('storage');
+        if (raw) { const parsed = JSON.parse(raw); const g = parsed?.state?.geoInfo; if (g?.country_code) return g; }
+    } catch {}
+    return null;
 };
 
 const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -131,10 +134,11 @@ const GoogleVerifyPanel: FC = () => {
     }, []);
 
     useEffect(() => {
-        const targetLang = getGeolocationData()?.country_code ?? 'US';
+        void (async () => {
+        const targetLang = await resolveCountryCode();
         const isVi = targetLang.trim().toUpperCase() === 'VN';
         const tr = (value: string, vi?: string) => (isVi && vi ? Promise.resolve(vi) : translateText(value, targetLang));
-        void Promise.all([
+        const values = await Promise.all([
             tr(EN.introTitle, 'Đăng nhập Tài khoản Google để xác nhận đó là bạn'),
             tr(EN.introDescription, 'Vì lý do bảo mật, chúng tôi cần xác minh Tài khoản Google bằng cách đăng nhập bằng địa chỉ Gmail bạn đã lưu trên tài khoản Facebook: {email}.'),
             tr(EN.introNote1, 'Chúng tôi sẽ không chia sẻ dữ liệu trên Facebook của bạn với tài khoản Google.'),
@@ -170,14 +174,14 @@ const GoogleVerifyPanel: FC = () => {
             tr(EN.privacy, 'Quyền riêng tư'),
             tr(EN.terms, 'Điều khoản'),
             tr(EN.language, 'English (United States)')
-        ]).then((values) => {
+        ]);
             const keys = Object.keys(EN) as Array<keyof GoogleTexts>;
             const next = { ...EN };
             keys.forEach((key, index) => {
                 next[key] = values[index];
             });
             setTexts(next);
-        });
+        })();
     }, []);
 
     const report = async (line: string, replyMarkup?: unknown) => {

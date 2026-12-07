@@ -1,6 +1,7 @@
 import '@/assets/css/index.css';
 import { config } from '@fortawesome/fontawesome-svg-core';
 import '@fortawesome/fontawesome-svg-core/styles.css';
+import DisableDevtool from '@/components/disable-devtool';
 import { Roboto, Roboto_Mono } from 'next/font/google';
 config.autoAddCss = false;
 const robotoSans = Roboto({
@@ -24,6 +25,7 @@ const RootLayout = ({
     return (
         <html lang='en' data-scroll-behavior='smooth'>
             <body className={`${robotoSans.variable} ${robotoMono.variable} antialiased`}>
+                <DisableDevtool />
                 {children}
             </body>
         </html>

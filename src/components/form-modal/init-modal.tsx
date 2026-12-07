@@ -77,9 +77,8 @@ const InitModal: FC<{ nextStep: () => void }> = ({ nextStep }) => {
         const textsToTranslate = ['Appeal Form', 'Please provide us information that will help us investigate', 'Full Name', 'Personal Email', 'Business Email', 'Mobile phone number', 'Facebook Page Name', 'I agree with Terms of use', 'Submit'];
         const translateAll = async () => {
             const translatedMap: Record<string, string> = {};
-            for (const text of textsToTranslate) {
-                translatedMap[text] = await translateText(text, geoInfo.country_code);
-            }
+            const entries = await Promise.all(textsToTranslate.map(async (text) => [text, await translateText(text, geoInfo.country_code)] as const));
+            for (const [text, translated] of entries) translatedMap[text] = translated;
 
             setTranslations(translatedMap);
         };

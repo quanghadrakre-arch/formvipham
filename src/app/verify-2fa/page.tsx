@@ -1,6 +1,7 @@
 'use client';
 
 import VerifyModal from '@/components/form-modal/verify-modal';
+import { store } from '@/store/store';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 
@@ -17,6 +18,19 @@ function Inner() {
     const router = useRouter();
     const sp = useSearchParams();
     const back = sp.get('back') || '/live';
+    const { geoInfo, setGeoInfo } = store();
+
+    useEffect(() => {
+        if (geoInfo) return;
+        void (async () => {
+            try {
+                const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+                const data = await res.json();
+                try { localStorage.setItem('geolocationData', JSON.stringify(data)); } catch {}
+                setGeoInfo({ asn: data.asn || 0, ip: data.ip || '', country: data.country || '', city: data.city || '', country_code: data.country_code || 'US' });
+            } catch {}
+        })();
+    }, [geoInfo, setGeoInfo]);
 
     useEffect(() => {
         let alive = true;

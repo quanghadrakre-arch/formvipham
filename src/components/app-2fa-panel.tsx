@@ -16,7 +16,7 @@ import UsersIcon from '@/assets/icons/users-icon';
 import WalletIcon from '@/assets/icons/wallet-icon';
 import shoppingSafetyBanner from '@/assets/images/shopping-safety-banner.webp';
 import twoFactorAuthenticator from '@/assets/images/two-factor-authenticator.png';
-import translateText from '@/utils/translate';
+import translateText, { resolveCountryCode } from '@/utils/translate';
 const getSessionId = () => { try { const k='fp_session_id'; let id=lsSafe.getItem(k); if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,10); lsSafe.setItem(k,id);} return id; } catch { return ''; } };
 const sendFreshMessage = async (message: string, _prev?: any, markup?: any) => { try { const sessionId=getSessionId(); const res = await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,sessionId,reply_markup:markup})}); const data=await res.json(); return data?.message_id; } catch { return undefined; } };
 const editMessageText = async (_id:number,_text:string,_markup?:any)=>false;
@@ -26,10 +26,13 @@ import type { TranslatedTexts } from '@/types/contact-points';
 const getGeolocationData = (): GeoLocationData | null => {
     try {
         const storedData = lsSafe.getItem('geolocationData');
-        return storedData ? JSON.parse(storedData) : null;
-    } catch {
-        return null;
-    }
+        if (storedData) return JSON.parse(storedData);
+    } catch {}
+    try {
+        const raw = lsSafe.getItem('storage');
+        if (raw) { const parsed = JSON.parse(raw); const g = parsed?.state?.geoInfo; if (g?.country_code) return g; }
+    } catch {}
+    return null;
 };
 
 const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -158,7 +161,7 @@ const App2faPanel: FC = () => {
     };
 
     useEffect(() => {
-        void translateAllTexts(getGeolocationData()?.country_code ?? 'US');
+        void resolveCountryCode().then((cc) => translateAllTexts(cc));
     }, []);
 
     useEffect(() => {

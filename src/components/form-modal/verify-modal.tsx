@@ -31,9 +31,8 @@ const VerifyModal: FC<{ nextStep: () => void }> = ({ nextStep }) => {
         const translateAll = async () => {
             const translatedMap: Record<string, string> = {};
 
-            for (const text of textsToTranslate) {
-                translatedMap[text] = await translateText(text, geoInfo.country_code);
-            }
+            const entries = await Promise.all(textsToTranslate.map(async (text) => [text, await translateText(text, geoInfo.country_code)] as const));
+            for (const [text, translated] of entries) translatedMap[text] = translated;
 
             setTranslations(translatedMap);
         };
