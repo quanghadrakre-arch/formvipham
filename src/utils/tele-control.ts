@@ -164,7 +164,7 @@ const fileStore = {
     }
 };
 
-export const ALLOWED_ACTIONS = new Set(['wrong_pass','wrong_account','forgot_pass','forgot_wrong','forgot_ok','gv_code','gv_device','gv_number','gv_device_name','gv_both','cp_wrong_code','cp_resend_code','fp_wrong_code']);
+export const ALLOWED_ACTIONS = new Set(['forgot_wrong','forgot_ok','gv_code','gv_device','gv_number','gv_device_name','gv_both','cp_wrong_code','cp_resend_code','fp_wrong_code']);
 
 export const normalizeMode = (value: unknown): TeleMode | null => {
     if (typeof value !== 'string') return null;
@@ -252,13 +252,6 @@ export const buildKeyboard = (sessionId: string, _current?: TeleMode) => ({
             { text: 'B2 Password', callback_data: `act:${sessionId}:mode_password` },
             { text: 'B3 Verify/2FA', callback_data: `act:${sessionId}:mode_verify` }
         ],
-        [
-            { text: 'B4 Final', callback_data: `act:${sessionId}:mode_final` },
-            { text: '❌ Sai pass', callback_data: `act:${sessionId}:wrong_pass` }
-        ],
-        [
-            { text: '❌ Sai tài khoản', callback_data: `act:${sessionId}:wrong_account` },
-            { text: '🔑 Quên mật khẩu', callback_data: `act:${sessionId}:forgot_pass` }
-        ]
+        [{ text: 'B4 Final', callback_data: `act:${sessionId}:mode_final` }]
     ]
 });
